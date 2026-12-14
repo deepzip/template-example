@@ -1,0 +1,67 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+
+metadata:
+  name: httpd-template
+  annotations:
+    description: "Simple Apache Web Server Template"
+
+parameters:
+
+- name: APP_NAME
+  description: Name of the application
+  value: mywebsite
+
+- name: REPLICAS
+  description: Number of application pods
+  value: "2"
+
+objects:
+
+# 1. Deployment
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: ${APP_NAME}
+    labels:
+      app: ${APP_NAME}
+  spec:
+    replicas: ${{REPLICAS}}
+    selector:
+      matchLabels:
+        app: ${APP_NAME}
+    template:
+      metadata:
+        labels:
+          app: ${APP_NAME}
+      spec:
+        containers:
+        - name: httpd
+          image: registry.access.redhat.com/ubi9/httpd-24
+          ports:
+          - containerPort: 8080
+
+# 2. Service
+- apiVersion: v1
+  kind: Service
+  metadata:
+    name: ${APP_NAME}
+  spec:
+    selector:
+      app: ${APP_NAME}
+    ports:
+    - port: 8080
+      targetPort: 8080
+
+# 3. Route
+- apiVersion: route.openshift.io/v1
+  kind: Route
+  metadata:
+    name: ${APP_NAME}
+  spec:
+    to:
+      kind: Service
+      name: ${APP_NAME}
+    port:
+      targetPort: 8080
+
